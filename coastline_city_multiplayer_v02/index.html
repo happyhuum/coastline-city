@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101722">
+  <title>Coastline City — Browser Open World</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading"><div class="loader-mark">C</div><h1>COASTLINE CITY</h1><p>Building the city…</p><div class="load-track"><i></i></div></div>
+  <div id="game-ui" class="hidden">
+    <div class="top-left"><div class="brand">COASTLINE <b>CITY</b></div><div class="mission">FREE ROAM <span>•</span> SOUTH BAY</div></div>
+    <div class="top-right"><div class="cash">$<span id="money">2,500</span></div><div class="wanted" id="wanted">☆ ☆ ☆ ☆ ☆</div></div>
+    <div class="bottom-left"><div class="status"><span>HEALTH</span><div class="bar"><i id="health-bar"></i></div></div><div class="status"><span>STAMINA</span><div class="bar stamina"><i id="stamina-bar"></i></div></div></div>
+    <div id="speed" class="speed hidden">0 <small>KM/H</small></div>
+    <div id="hint">WASD move · Shift sprint · Space jump · F enter/exit car</div>
+    <button id="pause" aria-label="Pause">Ⅱ</button>
+    <div id="mobile-controls">
+      <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+      <div class="mobile-actions">
+        <button data-action="jump">JUMP</button>
+        <button data-action="sprint">RUN</button>
+        <button data-action="interact">ENTER</button>
+        <button data-action="exit">EXIT</button>
+      </div>
+      <div id="look-zone"></div>
+    </div>
+  </div>
+  <div id="pause-menu" class="hidden">
+    <div class="panel"><div class="brand">COASTLINE <b>CITY</b></div><h2>PAUSED</h2><p>Explore the city. Find a car and take a drive.</p>
+      <label>Graphics quality <select id="quality"><option value="low">Low — best performance</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <button id="resume">RESUME GAME</button><small>Prototype build · Browser edition</small></div>
+  </div>
+  <div id="multiplayer-panel" class="lobby">
+    <div class="lobby-card">
+      <div class="lobby-head"><span>CO-OP NETWORK</span><button id="leave-room" title="Leave room">×</button></div>
+      <div class="net-status"><i></i><span id="net-status">Not connected</span></div>
+      <label>Player name<input id="player-name" maxlength="16" value="Player"></label>
+      <label>Room code <input id="room-code" maxlength="8" placeholder="Create new or enter code"></label>
+      <button id="join-room">CREATE / JOIN ROOM</button>
+      <div class="room-line">ROOM <b id="room-code-display">—</b><button id="copy-room">COPY</button></div>
+      <div class="players-title">PLAYERS IN ROOM</div><div id="players-list" class="players-list">Not in a room</div>
+      <small>Up to 10 players · Same server address required</small>
+    </div>
+  </div>
+  <div id="error" class="hidden"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
