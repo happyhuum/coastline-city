@@ -1,46 +1,71 @@
-# Coastline City — Multiplayer Browser Prototype
+# COASTLINE CITY — COMPLETE ISLAND MULTIPLAYER GAME
 
-## Requirements
-- Node.js 18 or newer.
-- Modern browser with WebGL 2.
-- Internet connection on first load for Three.js CDN.
+This ZIP contains the complete deployable project, not just changed frontend files.
 
-## Start the multiplayer server
-Open a terminal in this folder and run:
+## Included files
 
-```bash
-npm install
-npm start
-```
+- `index.html` — game page and interface
+- `style.css` — graphics/UI styling and mobile layout
+- `src/main.js` — 3D island, player movement, vehicles, map and game loop
+- `src/multiplayer.js` — browser multiplayer client
+- `server.js` — Node.js HTTP + WebSocket multiplayer server
+- `package.json` — dependencies and Render start command
+- `assets/island-map-reference.webp` — supplied island map image
+- `README.md` — these instructions
 
-Then open `http://localhost:8080` in your browser.
+## Deploy on Render
 
-The Node server serves the game and its WebSocket multiplayer endpoint on port 8080.
+Create a **Web Service** connected to your GitHub repository.
 
-## Play with another device on the same Wi-Fi
-1. On your Linux/Windows computer, run `npm install` and `npm start`.
-2. Find the computer's local IP address (`hostname -I` on Linux).
-3. On the second device, open `http://COMPUTER-IP:8080`.
-4. Enter a player name. Leave the room code blank to create a room.
-5. Share the room code with the other player. They enter that code and press Create / Join Room.
+Use these settings:
+- Language: `Node`
+- Branch: `main`
+- Root Directory: `coastline_city_multiplayer_v02` (if you upload this folder into the existing repository structure)
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Instance: Free (if available)
 
-Both devices must be able to reach the host computer on TCP port 8080. Allow it through the firewall if necessary.
+Render provides the `PORT` environment variable automatically. The server listens on that port and serves the game and WebSocket connection from the same URL.
+
+## Replace the entire project folder in GitHub
+
+1. Download and extract this ZIP.
+2. Open the extracted `coastline_city_multiplayer_v02` folder.
+3. Replace the contents of the matching folder in your GitHub repository with ALL files and folders from this ZIP.
+4. Make sure `.git` is not deleted if using Git locally; do not upload a `.git` folder from this ZIP (there is none).
+5. Commit the replacement to the `main` branch.
+6. Render should deploy automatically.
+
+If instead you put all project files at the repository root, change Render's Root Directory to blank before deploying.
+
+## Play with friends
+
+1. Open your Render website URL on each device.
+2. Enter a player name.
+3. One player leaves Room code blank and presses CREATE / JOIN ROOM.
+4. Share the generated room code with friends.
+5. Friends enter that code and press CREATE / JOIN ROOM.
+
+The server supports up to 10 players per room. Multiplayer syncs player position, rotation and whether the player is driving. This prototype does not yet synchronize vehicle positions as separate shared objects, combat, NPCs, missions, accounts or saved progress.
 
 ## Controls
-- WASD: move / drive
-- Shift: sprint
-- Space: jump
-- F: enter or exit the red car
-- Mouse: camera
-- Esc: pause
-- Touch devices: left joystick, right-side camera drag, action buttons
 
-## Multiplayer prototype scope
-- Room creation and joining by room code.
-- Up to 10 players per room.
-- Live player position and rotation updates.
-- Remote player avatars and player list.
-- Disconnect cleanup.
-- Same server works for Android, Windows and Linux browsers.
+Desktop:
+- WASD — move / drive
+- Shift — sprint
+- Space — jump
+- F — enter or exit the nearby car
+- Mouse — camera
+- M — open / close map
+- Esc — close map or pause
 
-This is an early multiplayer prototype. It does not yet synchronize remote vehicles, combat, NPCs, missions, inventory or persistent accounts. It is intended for LAN testing; public internet play requires hosting this server on an internet-accessible machine with HTTPS/WSS and appropriate security hardening.
+Mobile:
+- Left joystick — move
+- Drag right side — camera
+- Buttons — jump, run, enter car, map
+
+## Notes
+
+- Three.js is loaded from jsDelivr, so players need internet access.
+- This is an early playable prototype. The island terrain is procedural and inspired by the supplied map; it is not a precise 3D conversion of every road in the reference.
+- Low-end devices should use Low graphics quality.

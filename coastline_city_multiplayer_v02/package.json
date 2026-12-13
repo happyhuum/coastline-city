@@ -1,9 +1,14 @@
 {
-  "name": "coastline-city-multiplayer",
-  "version": "0.2.0",
+  "name": "coastline-city",
+  "version": "1.0.0",
   "private": true,
+  "description": "Coastline City browser multiplayer island game",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "ws": "^8.18.0"

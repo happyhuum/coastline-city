@@ -1,244 +1,183 @@
-
-import * as THREE from 'three';
-
 export class MultiplayerClient {
-  constructor(scene, three, statusEl, roomEl, playersEl) {
+  constructor(scene, THREE, statusEl, roomEl, playersEl) {
     this.scene = scene;
-    this.THREE = three;
+    this.THREE = THREE;
     this.statusEl = statusEl;
     this.roomEl = roomEl;
     this.playersEl = playersEl;
-
-    this.socket = null;
-    this.id = null;
+    this.ws = null;
+    this.playerId = null;
     this.room = null;
     this.remote = new Map();
     this.lastSend = 0;
-    this.localState = null;
+    this.connected = false;
+    this.name = "Player";
   }
 
-  setStatus(text, good = false) {
-    this.statusEl.textContent = text;
-
-    const indicator = this.statusEl.parentElement?.querySelector('i');
-    if (indicator) {
-      indicator.style.background = good ? '#65e0c0' : '#e4b65c';
+  setStatus(message, good = false) {
+    if (this.statusEl) {
+      this.statusEl.textContent = message;
+      const dot = this.statusEl.parentElement?.querySelector("i");
+      if (dot) dot.style.background = good ? "#65e0c0" : "#e4b65c";
     }
   }
 
-  connect(name, room) {
-    if (this.socket?.readyState === WebSocket.OPEN) {
-      this.setStatus('Already connected', true);
+  connect(name, roomCode = "") {
+    this.disconnect(false);
+    this.name = (name || "Player").trim().slice(0, 16) || "Player";
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${location.host}`;
+    this.setStatus("Connecting…");
+    try {
+      this.ws = new WebSocket(wsUrl);
+    } catch (err) {
+      this.setStatus("Could not connect");
       return;
     }
 
-    if (this.socket) {
-      this.socket.close();
-    }
-
-    // Automatically select secure WebSocket on HTTPS hosting.
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}`;
-
-    this.setStatus('Connecting...');
-
-    try {
-      this.socket = new WebSocket(url);
-
-      this.socket.onopen = () => {
-        this.socket.send(JSON.stringify({
-          type: 'join',
-          name: (name || 'Player').trim().slice(0, 16),
-          room: (room || '').trim().toUpperCase().slice(0, 8)
-        }));
-
-        this.setStatus('Connected — joining room', true);
-      };
-
-      this.socket.onmessage = event => {
-        try {
-          this.handle(JSON.parse(event.data));
-        } catch (error) {
-          console.error('Invalid multiplayer message:', error);
-        }
-      };
-
-      this.socket.onerror = () => {
-        this.setStatus('Cannot reach server');
-      };
-
-      this.socket.onclose = () => {
-        this.setStatus('Disconnected');
-        this.id = null;
-        this.room = null;
-        this.roomEl.textContent = '—';
-        this.playersEl.textContent = 'Not in a room';
-        this.clearRemote();
-      };
-
-    } catch (error) {
-      console.error(error);
-      this.setStatus('WebSocket unavailable');
-    }
+    this.ws.addEventListener("open", () => {
+      this.ws.send(JSON.stringify({
+        type: "join",
+        name: this.name,
+        room: (roomCode || "").trim().toUpperCase()
+      }));
+    });
+    this.ws.addEventListener("message", event => {
+      let msg;
+      try { msg = JSON.parse(event.data); } catch { return; }
+      this.handleMessage(msg);
+    });
+    this.ws.addEventListener("close", () => {
+      this.connected = false;
+      this.setStatus("Disconnected");
+      this.removeAllRemote();
+      this.refreshPlayers([]);
+    });
+    this.ws.addEventListener("error", () => this.setStatus("Connection error"));
   }
 
-  handle(msg) {
-    if (msg.type === 'joined') {
-      this.id = msg.id;
+  handleMessage(msg) {
+    if (msg.type === "joined") {
+      this.connected = true;
+      this.playerId = msg.id;
       this.room = msg.room;
-      this.roomEl.textContent = msg.room;
-      this.setStatus('Online · ' + msg.count + ' player(s)', true);
-      this.updateList(msg.players);
+      if (this.roomEl) this.roomEl.textContent = msg.room;
+      this.setStatus(`Connected · ${msg.count}/10 players`, true);
+      this.refreshPlayers(msg.players || []);
+      return;
     }
-
-    if (msg.type === 'players') {
-      this.setStatus('Online · ' + msg.players.length + ' player(s)', true);
-      this.updateList(msg.players);
-      this.syncPlayers(msg.players);
+    if (msg.type === "players") {
+      this.refreshPlayers(msg.players || []);
+      this.setStatus(`Connected · ${(msg.players || []).length}/10 players`, true);
+      return;
     }
-
-    if (msg.type === 'state') {
-      this.syncOne(msg.player);
+    if (msg.type === "player-joined") {
+      this.refreshPlayers(msg.players || []);
+      return;
     }
-
-    if (msg.type === 'left') {
-      this.remove(msg.id);
-      this.updateList(msg.players || []);
+    if (msg.type === "player-left") {
+      this.removeRemote(msg.id);
+      this.refreshPlayers(msg.players || []);
+      return;
     }
-
-    if (msg.type === 'error') {
-      this.setStatus(msg.message || 'Server error');
+    if (msg.type === "state") {
+      if (msg.id === this.playerId) return;
+      this.updateRemote(msg);
+      return;
     }
-  }
-
-  updateList(players) {
-    this.playersEl.textContent = players.length
-      ? players.map(p => p.name + (p.id === this.id ? ' (you)' : '')).join(' · ')
-      : 'Waiting for players...';
-  }
-
-  updateLocal(state) {
-    this.localState = state;
-
-    if (this.socket?.readyState === WebSocket.OPEN && this.id) {
-      const now = performance.now();
-
-      if (now - this.lastSend > 50) {
-        this.lastSend = now;
-
-        this.socket.send(JSON.stringify({
-          type: 'state',
-          state
-        }));
-      }
+    if (msg.type === "error") {
+      this.setStatus(msg.message || "Room error");
     }
   }
 
-  syncPlayers(players) {
-    for (const player of players) {
-      if (player.id !== this.id) {
-        this.syncOne(player);
-      }
+  refreshPlayers(players) {
+    if (!this.playersEl) return;
+    this.playersEl.innerHTML = "";
+    if (!players.length) {
+      this.playersEl.textContent = this.connected ? "You are the only player here" : "Not in a room";
+      return;
+    }
+    for (const p of players) {
+      const row = document.createElement("div");
+      row.textContent = `${p.name || "Player"}${p.id === this.playerId ? " (YOU)" : ""}`;
+      this.playersEl.appendChild(row);
     }
   }
 
-  syncOne(player) {
-    if (!player || player.id === this.id) return;
-
-    let obj = this.remote.get(player.id);
-
-    if (!obj) {
-      obj = new THREE.Group();
-
-      const body = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.42, 0.85, 4, 8),
-        new THREE.MeshStandardMaterial({
-          color: player.color || '#5cc9b4',
-          roughness: 0.8
-        })
-      );
-
-      body.position.y = 1.0;
-      body.castShadow = true;
-      obj.add(body);
-
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.27, 10, 8),
-        new THREE.MeshStandardMaterial({ color: '#c58e6a' })
-      );
-
-      head.position.y = 1.9;
-      obj.add(head);
-
-      const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 8, 6),
-        new THREE.MeshBasicMaterial({
-          color: player.color || '#65e0c0'
-        })
-      );
-
-      marker.position.y = 2.35;
-      obj.add(marker);
-
-      obj.userData.target = new THREE.Vector3(
-        Number(player.x) || 0,
-        Number(player.y) || 0,
-        Number(player.z) || 0
-      );
-
-      obj.userData.targetYaw = Number(player.yaw) || 0;
-
-      this.scene.add(obj);
-      this.remote.set(player.id, obj);
-    }
-
-    obj.userData.target.set(
-      Number(player.x) || 0,
-      Number(player.y) || 0,
-      Number(player.z) || 0
-    );
-
-    obj.userData.targetYaw = Number(player.yaw) || 0;
-    obj.userData.name = player.name || 'Player';
+  makeRemote(id, name) {
+    const group = new this.THREE.Group();
+    const bodyMat = new this.THREE.MeshStandardMaterial({ color: 0x4c9bd2, roughness: 0.8 });
+    const headMat = new this.THREE.MeshStandardMaterial({ color: 0xc58e6a, roughness: 0.9 });
+    const body = new this.THREE.Mesh(new this.THREE.CapsuleGeometry(0.43, 0.85, 4, 7), bodyMat);
+    body.position.y = 1.02;
+    const head = new this.THREE.Mesh(new this.THREE.SphereGeometry(0.29, 10, 8), headMat);
+    head.position.y = 1.9;
+    group.add(body, head);
+    group.position.set(0, 0, 0);
+    this.scene.add(group);
+    this.remote.set(id, { group, target: new this.THREE.Vector3(), yaw: 0, name });
   }
 
-  renderRemote(dt) {
-    for (const obj of this.remote.values()) {
-      obj.position.lerp(
-        obj.userData.target,
-        1 - Math.pow(0.001, dt)
-      );
-
-      obj.rotation.y = THREE.MathUtils.lerp(
-        obj.rotation.y,
-        obj.userData.targetYaw,
-        Math.min(1, dt * 10)
-      );
-    }
+  updateRemote(msg) {
+    if (!this.remote.has(msg.id)) this.makeRemote(msg.id, msg.name);
+    const item = this.remote.get(msg.id);
+    item.target.set(Number(msg.x) || 0, Number(msg.y) || 0, Number(msg.z) || 0);
+    item.yaw = Number(msg.yaw) || 0;
+    item.driving = !!msg.driving;
   }
 
-  remove(id) {
-    const obj = this.remote.get(id);
-
-    if (obj) {
-      this.scene.remove(obj);
+  removeRemote(id) {
+    const item = this.remote.get(id);
+    if (item) {
+      this.scene.remove(item.group);
+      item.group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      });
       this.remote.delete(id);
     }
   }
 
-  clearRemote() {
-    for (const id of this.remote.keys()) {
-      this.remove(id);
+  removeAllRemote() {
+    for (const id of this.remote.keys()) this.removeRemote(id);
+  }
+
+  updateLocal(state) {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.connected) return;
+    const now = performance.now();
+    if (now - this.lastSend < 50) return;
+    this.lastSend = now;
+    this.ws.send(JSON.stringify({
+      type: "state",
+      x: state.x, y: state.y, z: state.z,
+      yaw: state.yaw, driving: !!state.driving
+    }));
+  }
+
+  renderRemote(dt) {
+    for (const item of this.remote.values()) {
+      item.group.position.lerp(item.target, 1 - Math.pow(0.001, dt));
+      item.group.rotation.y = item.yaw;
     }
   }
 
-  disconnect() {
-    if (this.socket) {
-      this.socket.close();
-      this.socket = null;
+  disconnect(sendLeave = true) {
+    if (this.ws) {
+      if (sendLeave && this.ws.readyState === WebSocket.OPEN) {
+        try { this.ws.send(JSON.stringify({ type: "leave" })); } catch {}
+      }
+      try { this.ws.close(); } catch {}
     }
-
-    this.clearRemote();
-    this.setStatus('Not connected');
+    this.ws = null;
+    this.connected = false;
+    this.playerId = null;
+    this.room = null;
+    this.removeAllRemote();
+    if (this.roomEl) this.roomEl.textContent = "—";
+    this.setStatus("Not connected");
+    this.refreshPlayers([]);
   }
 }

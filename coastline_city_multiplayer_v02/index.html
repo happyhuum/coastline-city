@@ -4,24 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#101722">
-  <title>Coastline City — Browser Open World</title>
+  <title>Coastline City — Island Update</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-      }
-    }
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
   </script>
 </head>
 <body>
-  <div id="loading"><div class="loader-mark">C</div><h1>COASTLINE CITY</h1><p>Building the city…</p><div class="load-track"><i></i></div></div>
+  <div id="loading"><div class="loader-mark">C</div><h1>COASTLINE CITY</h1><p>Building the island…</p><div class="load-track"><i></i></div></div>
+
   <div id="game-ui" class="hidden">
-    <div class="top-left"><div class="brand">COASTLINE <b>CITY</b></div><div class="mission">FREE ROAM <span>•</span> SOUTH BAY</div></div>
-    <div class="top-right"><div class="cash">$<span id="money">2,500</span></div><div class="wanted" id="wanted">☆ ☆ ☆ ☆ ☆</div></div>
-    <div class="bottom-left"><div class="status"><span>HEALTH</span><div class="bar"><i id="health-bar"></i></div></div><div class="status"><span>STAMINA</span><div class="bar stamina"><i id="stamina-bar"></i></div></div></div>
+    <div class="top-left"><div class="brand">COASTLINE <b>CITY</b></div><div class="mission">ISLAND FREE ROAM <span>•</span> OPEN WORLD</div></div>
+    <div class="top-right"><div class="cash">$<span id="money">2,500</span></div><div class="wanted">☆ ☆ ☆ ☆ ☆</div></div>
+    <div class="bottom-left">
+      <div class="status"><span>HEALTH</span><div class="bar"><i id="health-bar"></i></div></div>
+      <div class="status"><span>STAMINA</span><div class="bar stamina"><i id="stamina-bar"></i></div></div>
+    </div>
     <div id="speed" class="speed hidden">0 <small>KM/H</small></div>
-    <div id="hint">WASD move · Shift sprint · Space jump · F enter/exit car</div>
+    <div id="hint">WASD move · Shift sprint · Space jump · F enter/exit car · M map</div>
+    <button id="map-button" aria-label="Open map">MAP <kbd>M</kbd></button>
     <button id="pause" aria-label="Pause">Ⅱ</button>
     <div id="mobile-controls">
       <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
@@ -29,16 +30,30 @@
         <button data-action="jump">JUMP</button>
         <button data-action="sprint">RUN</button>
         <button data-action="interact">ENTER</button>
-        <button data-action="exit">EXIT</button>
+        <button data-action="map">MAP</button>
       </div>
       <div id="look-zone"></div>
     </div>
   </div>
-  <div id="pause-menu" class="hidden">
-    <div class="panel"><div class="brand">COASTLINE <b>CITY</b></div><h2>PAUSED</h2><p>Explore the city. Find a car and take a drive.</p>
-      <label>Graphics quality <select id="quality"><option value="low">Low — best performance</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-      <button id="resume">RESUME GAME</button><small>Prototype build · Browser edition</small></div>
+
+  <div id="map-screen" class="hidden" aria-hidden="true">
+    <div class="map-panel">
+      <div class="map-heading"><div><span>COASTLINE CITY</span><h2>ISLAND MAP</h2></div><button id="close-map" aria-label="Close map">×</button></div>
+      <div id="map-image-wrap">
+        <img id="island-map-image" src="./assets/island-map-reference.webp" alt="Island map reference">
+        <div id="map-player-marker" title="Your position"></div>
+        <div class="map-north">N</div>
+      </div>
+      <div class="map-footer"><span><i class="player-dot"></i> YOU</span><span>Press <b>M</b> or <b>ESC</b> to close</span></div>
+    </div>
   </div>
+
+  <div id="pause-menu" class="hidden">
+    <div class="panel"><div class="brand">COASTLINE <b>CITY</b></div><h2>PAUSED</h2><p>Explore the island. Find a car and take a drive.</p>
+      <label>Graphics quality <select id="quality"><option value="low">Low — best performance</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <button id="resume">RESUME GAME</button><small>Island update · Browser edition</small></div>
+  </div>
+
   <div id="multiplayer-panel" class="lobby">
     <div class="lobby-card">
       <div class="lobby-head"><span>CO-OP NETWORK</span><button id="leave-room" title="Leave room">×</button></div>
@@ -48,7 +63,7 @@
       <button id="join-room">CREATE / JOIN ROOM</button>
       <div class="room-line">ROOM <b id="room-code-display">—</b><button id="copy-room">COPY</button></div>
       <div class="players-title">PLAYERS IN ROOM</div><div id="players-list" class="players-list">Not in a room</div>
-      <small>Up to 10 players · Same server address required</small>
+      <small>Up to 10 players · Share the same website link</small>
     </div>
   </div>
   <div id="error" class="hidden"></div>
