@@ -11,8 +11,8 @@ export class MultiplayerClient {
   }
   connect(name, room) {
     if(this.socket?.readyState===WebSocket.OPEN){this.setStatus('Already connected',true);return}
-    const host=location.hostname || 'localhost';
-    const url=`ws://${host}:8080`;
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${protocol}//${location.host}`;
     this.setStatus('Connecting…');
     try {
       this.socket=new WebSocket(url);
